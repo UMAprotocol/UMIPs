@@ -557,11 +557,13 @@ For the purpose of computing depositor refunds, each `Deposit` shall be consider
 
 #### SVM support
 
+The SVM timing rules in this section and the two slow fill sections below apply starting with the first bundle whose Solana end slot exceeds `434561827`. Earlier bundles follow the [previous rules](https://github.com/UMAprotocol/UMIPs/blob/8f2c7101c3321b9e9365535290c94a44c4506992/UMIPs/umip-179.md#svm-support-23).
+
 Since Solana's Alpenglow upgrade, transactions in a slot read the `Clock` set by the slot's parent block. The `svm_spoke` program therefore checks `fill_deadline` against the `blockTime` of the parent block, not the `blockTime` of the slot the fill lands in. When evaluating if the `fillDeadline` / `fill_deadline` timestamp elapsed within the `Bundle Block Range` on the SVM destination SpokePool, one should use the `blockTime` field returned by the `getBlock` RPC method as follows:
 - The start time is the `blockTime` of the last block produced before the bundle start slot.
 - The end time is the `blockTime` of the bundle end slot. End slot must always have a corresponding block produced.
 
-The `fillDeadline` / `fill_deadline` timestamp elapsed within the `Bundle Block Range` if it is greater than or equal to the start time and less than the end time. A timestamp equal to the end time has not elapsed, because a fill in the first slot after the `Bundle Block Range` can still meet it. If the start time equals the end time, no `fillDeadline` / `fill_deadline` timestamp elapsed within the `Bundle Block Range`. The same applies when the chain is soft paused and the `Bundle Block Range` repeats the previous bundle end slot.
+The `fillDeadline` / `fill_deadline` timestamp elapsed within the `Bundle Block Range` if it is greater than or equal to the start time and less than the end time. A timestamp equal to the end time has not elapsed, because a fill in the first block produced after the `Bundle Block Range` can still meet it. If the start time equals the end time, no `fillDeadline` / `fill_deadline` timestamp elapsed within the `Bundle Block Range`. The same applies when the chain is soft paused and the `Bundle Block Range` repeats the previous bundle end slot.
 
 ### Finding Unfillable Deposits
 For the purpose of computing depositor refunds, each duplicate `Deposit` shall be considered unfillable by verifying that:
@@ -589,7 +591,7 @@ For the purpose of computing slow fills to be issued to recipients, each `Slow F
 
 #### SVM support
 
-On SVM destination chains the first requirement above is replaced by: the `fillDeadline` / `fill_deadline` timestamp is greater than or equal to the `blockTime` of the `destinationChainId` bundle end slot, as returned by the `getBlock` RPC method. This is the complement of the end time rule in the SVM support for [Finding Expired Deposits](#finding-expired-deposits): a fill in the first slot after the `Bundle Block Range` is checked against the `blockTime` of the bundle end slot, so a deposit with that deadline can still be filled.
+On SVM destination chains the first requirement above is replaced by: the `fillDeadline` / `fill_deadline` timestamp is greater than or equal to the `blockTime` of the `destinationChainId` bundle end slot, as returned by the `getBlock` RPC method. This is the complement of the end time rule in the SVM support for [Finding Expired Deposits](#finding-expired-deposits): a fill in the first block produced after the `Bundle Block Range` is checked against the `blockTime` of the bundle end slot, so a deposit with that deadline can still be filled.
 
 ### Finding Early Slow Fill Requests
 When an early `Slow Fill Request` is implied, the `Slow Fill Request` shall be validated as follows:
